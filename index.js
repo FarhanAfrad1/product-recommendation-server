@@ -147,11 +147,25 @@ async function run() {
             const recommendedProduct = req.body;
             const createdAt = new Date();
             recommendedProduct.createdAt = createdAt;
+
+            // 🔑 check if user already recommended this query
+            const alreadyExists = await recommendationCollection.findOne({
+                queryId: recommendedProduct.queryId,
+                recommenderEmail: recommendedProduct.recommenderEmail
+            });
+
+            if (alreadyExists) {
+                return res.status(400).send({ message: "Already recommended" });
+            }
+
+            // if not exists → insert
             const cursor = { _id: new ObjectId(recommendedProduct.queryId) };
-            const updateRecommendationCount = await queriesCollection.updateOne(cursor, { $inc: { recommendationCount: 1 } })
+            await queriesCollection.updateOne(cursor, { $inc: { recommendationCount: 1 } });
+
             const result = await recommendationCollection.insertOne(recommendedProduct);
             res.send(result);
-        })
+        });
+
 
         app.get('/recommendation', verifyToken, verifyEmail, async (req, res) => {
             const email = req.query?.email;
